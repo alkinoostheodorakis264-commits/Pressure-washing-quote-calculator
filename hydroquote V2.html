@@ -1,0 +1,2040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HydroQuote — Pressure Washing Quote Builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root {
+  --navy:        #0d1f3c;
+  --navy-dark:   #07121f;
+  --navy-mid:    #152d56;
+  --navy-light:  #1e3f70;
+  --accent:      #0ea5e9;
+  --accent-dk:   #0284c7;
+  --accent-glow: rgba(14,165,233,0.13);
+  --bg:          #eef2f7;
+  --bg-deep:     #e4eaf3;
+  --card:        #ffffff;
+  --text:        #0f172a;
+  --text-mid:    #475569;
+  --text-soft:   #94a3b8;
+  --border:      #e2e8f0;
+  --border-dk:   #cbd5e1;
+  --green:       #10b981;
+  --green-lt:    #d1fae5;
+  --yellow:      #f59e0b;
+  --yellow-lt:   #fef3c7;
+  --red:         #ef4444;
+  --red-lt:      #fee2e2;
+  --r:           12px;
+  --r-sm:        8px;
+  --r-xs:        6px;
+  --sh:          0 1px 3px rgba(0,0,0,.06), 0 4px 20px rgba(0,0,0,.06);
+  --sh-lg:       0 8px 32px rgba(0,0,0,.12);
+  --sidebar-w:   230px;
+  --f-title:     'Anton', sans-serif;
+  --f-head:      'Barlow Condensed', sans-serif;
+  --f-body:      'DM Sans', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--f-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ════════════════════════════
+   SIDEBAR
+════════════════════════════ */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--navy);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  left: 0; top: 0;
+  z-index: 100;
+  transition: transform .3s cubic-bezier(.4,0,.2,1);
+  box-shadow: 4px 0 24px rgba(0,0,0,.18);
+}
+
+.sb-brand {
+  padding: 22px 18px 18px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+.sb-logo-row { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.sb-drop-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--accent) 0%, #0284c7 100%);
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+.sb-appname {
+  font-family: var(--f-title);
+  font-size: 22px;
+  letter-spacing: 1px;
+  color: #fff;
+  line-height: 1;
+}
+.sb-tagline {
+  font-size: 10px;
+  color: var(--accent);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-top: 2px;
+  padding-left: 2px;
+  opacity: .85;
+}
+
+.sb-nav { padding: 14px 10px; flex: 1; overflow-y: auto; }
+.sb-section-lbl {
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.28);
+  padding: 10px 10px 5px;
+  font-family: var(--f-head);
+  font-weight: 600;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: rgba(255,255,255,.55);
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: all .18s;
+  margin-bottom: 1px;
+  border-left: 2.5px solid transparent;
+  user-select: none;
+}
+.nav-item:hover { background: rgba(255,255,255,.06); color: rgba(255,255,255,.85); }
+.nav-item.active {
+  background: var(--accent-glow);
+  color: var(--accent);
+  border-left-color: var(--accent);
+}
+.nav-icon { font-size: 15px; width: 18px; text-align: center; flex-shrink: 0; }
+
+.sb-footer {
+  padding: 14px 18px;
+  border-top: 1px solid rgba(255,255,255,.06);
+  font-size: 10px;
+  color: rgba(255,255,255,.2);
+  text-align: center;
+}
+
+/* ════════════════════════════
+   MAIN
+════════════════════════════ */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  min-width: 0;
+  padding: 28px 28px 60px;
+  max-width: calc(100vw - var(--sidebar-w));
+}
+
+.view { display: none; animation: fadeUp .28s ease; }
+.view.active { display: block; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ════════════════════════════
+   PAGE HEADER
+════════════════════════════ */
+.page-hdr {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.page-hdr-left h1 {
+  font-family: var(--f-head);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: .3px;
+  color: var(--text);
+  line-height: 1.2;
+}
+.page-hdr-left p {
+  font-size: 13px;
+  color: var(--text-mid);
+  margin-top: 3px;
+}
+.page-hdr-right { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ════════════════════════════
+   CARDS
+════════════════════════════ */
+.card {
+  background: var(--card);
+  border-radius: var(--r);
+  box-shadow: var(--sh);
+  overflow: hidden;
+  margin-bottom: 20px;
+  border: 1px solid rgba(0,0,0,.04);
+}
+.card-hdr {
+  padding: 15px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.card-hdr h2 {
+  font-family: var(--f-head);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: .4px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.card-icon {
+  width: 30px; height: 30px;
+  background: var(--accent-glow);
+  border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.card-body { padding: 20px; }
+
+/* ════════════════════════════
+   LAYOUT — QUOTE
+════════════════════════════ */
+.quote-grid {
+  display: grid;
+  grid-template-columns: 1fr 350px;
+  gap: 20px;
+  align-items: start;
+}
+.dash-sticky { position: sticky; top: 28px; }
+
+/* ════════════════════════════
+   FORM ELEMENTS
+════════════════════════════ */
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.form-row.cols-1 { grid-template-columns: 1fr; }
+.form-row.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+.form-row:last-child { margin-bottom: 0; }
+
+.form-group { display: flex; flex-direction: column; }
+.form-group label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--text-mid);
+  margin-bottom: 6px;
+}
+.form-group input,
+.form-group select,
+.form-group textarea {
+  padding: 8px 11px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-sm);
+  font-family: var(--f-body);
+  font-size: 13.5px;
+  color: var(--text);
+  background: #fff;
+  transition: border-color .18s, box-shadow .18s;
+  outline: none;
+  width: 100%;
+}
+.form-group input::placeholder { color: var(--text-soft); }
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+.form-group select { cursor: pointer; }
+
+.input-pfx { position: relative; }
+.input-pfx .pfx {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-mid);
+  font-weight: 600;
+  pointer-events: none;
+  font-size: 13.5px;
+}
+.input-pfx input { padding-left: 22px; }
+
+/* ════════════════════════════
+   BUTTONS
+════════════════════════════ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: var(--r-sm);
+  font-family: var(--f-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all .18s;
+  white-space: nowrap;
+  line-height: 1;
+}
+.btn:active { transform: scale(.97); }
+
+.btn-primary  { background: var(--accent); color: #fff; }
+.btn-primary:hover  { background: var(--accent-dk); box-shadow: 0 4px 12px rgba(14,165,233,.3); }
+
+.btn-outline  { background: transparent; color: var(--text-mid); border: 1.5px solid var(--border); }
+.btn-outline:hover  { border-color: var(--accent); color: var(--accent); }
+
+.btn-danger   { background: var(--red-lt); color: var(--red); }
+.btn-danger:hover   { background: #fecaca; }
+
+.btn-ghost    { background: var(--bg); color: var(--text-mid); }
+.btn-ghost:hover    { background: var(--bg-deep); }
+
+.btn-success  {
+  background: linear-gradient(135deg, var(--green) 0%, #059669 100%);
+  color: #fff;
+  width: 100%;
+  justify-content: center;
+  padding: 13px 20px;
+  font-size: 15px;
+  border-radius: var(--r-sm);
+  box-shadow: 0 4px 14px rgba(16,185,129,.25);
+  margin-top: 14px;
+}
+.btn-success:hover { box-shadow: 0 6px 18px rgba(16,185,129,.38); transform: translateY(-1px); }
+
+.btn-pdf {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 100%);
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(13,31,60,.2);
+}
+.btn-pdf:hover { box-shadow: 0 4px 16px rgba(13,31,60,.3); transform: translateY(-1px); }
+
+/* ════════════════════════════
+   SURFACE ITEMS
+════════════════════════════ */
+.surf-item {
+  background: var(--bg);
+  border-radius: var(--r-sm);
+  padding: 16px;
+  margin-bottom: 12px;
+  border: 1.5px solid var(--border);
+  transition: border-color .18s, box-shadow .18s;
+}
+.surf-item:hover { border-color: #b8d4ea; box-shadow: 0 2px 12px rgba(14,165,233,.08); }
+
+.surf-item-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.surf-num {
+  font-family: var(--f-head);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.surf-price {
+  font-family: var(--f-head);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--text);
+}
+.surf-footer {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-mid);
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.surf-footer .sf-time { display: flex; align-items: center; gap: 5px; color: var(--accent); font-weight: 600; }
+.surf-footer .sf-cost { color: var(--text-soft); font-size: 11.5px; }
+
+.empty-state {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--text-soft);
+}
+.empty-state .ei { font-size: 40px; margin-bottom: 14px; }
+.empty-state p { font-size: 13.5px; }
+.empty-state .ep { color: var(--accent); font-weight: 600; cursor: pointer; text-decoration: underline; }
+
+/* ════════════════════════════
+   INTERNAL DASHBOARD
+════════════════════════════ */
+.dash-card {
+  background: var(--navy-dark);
+  border-radius: var(--r);
+  overflow: hidden;
+  box-shadow: var(--sh-lg);
+}
+.dash-card-hdr {
+  padding: 16px 20px;
+  background: rgba(0,0,0,.2);
+  border-bottom: 1px solid rgba(255,255,255,.07);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dash-hdr-icon {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--accent) 0%, #0284c7 100%);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+}
+.dash-card-hdr h2 {
+  font-family: var(--f-head);
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+.dash-card-hdr p { font-size: 11px; color: rgba(255,255,255,.35); margin-top: 1px; }
+
+.dash-body { padding: 18px 20px; }
+
+.dash-sec-lbl {
+  font-size: 9.5px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.3);
+  margin-bottom: 10px;
+  font-family: var(--f-head);
+  font-weight: 600;
+}
+
+.dash-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(255,255,255,.05);
+}
+.dash-row:last-child { border-bottom: none; }
+.dash-lbl { font-size: 12.5px; color: rgba(255,255,255,.48); }
+.dash-val { font-size: 13px; font-weight: 600; color: rgba(255,255,255,.85); }
+.dash-val.accent { color: var(--accent); }
+.dash-val.total  { color: #fff; font-size: 14px; }
+
+.dash-sep { height: 1px; background: rgba(255,255,255,.07); margin: 16px 0; }
+
+/* Time chips */
+.time-chips { display: flex; gap: 8px; margin-bottom: 4px; }
+.time-chip {
+  flex: 1;
+  background: rgba(255,255,255,.06);
+  border-radius: 8px;
+  padding: 10px 12px;
+  text-align: center;
+  border: 1px solid rgba(255,255,255,.06);
+}
+.tc-val { font-family: var(--f-head); font-size: 22px; font-weight: 700; color: #fff; line-height: 1; }
+.tc-lbl { font-size: 9.5px; color: rgba(255,255,255,.3); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 4px; }
+
+/* Profit display */
+.profit-box {
+  background: rgba(255,255,255,.05);
+  border-radius: var(--r-sm);
+  padding: 16px;
+  text-align: center;
+  border: 1px solid rgba(255,255,255,.07);
+  margin: 4px 0 12px;
+}
+.profit-pct {
+  font-family: var(--f-title);
+  font-size: 46px;
+  line-height: 1;
+  letter-spacing: 1px;
+}
+.profit-pct.c-green  { color: var(--green); }
+.profit-pct.c-yellow { color: var(--yellow); }
+.profit-pct.c-red    { color: var(--red); }
+
+.profit-lbl { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,.35); margin: 4px 0 10px; }
+
+.profit-bar {
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255,255,255,.1);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.profit-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width .4s ease, background .4s;
+}
+.profit-fill.c-green  { background: var(--green); }
+.profit-fill.c-yellow { background: var(--yellow); }
+.profit-fill.c-red    { background: var(--red); }
+
+.profit-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.profit-badge.c-green  { background: rgba(16,185,129,.15); color: var(--green); }
+.profit-badge.c-yellow { background: rgba(245,158,11,.15);  color: var(--yellow); }
+.profit-badge.c-red    { background: rgba(239,68,68,.15);   color: var(--red); }
+
+.total-stripe {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dk) 100%);
+  border-radius: var(--r-sm);
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+  box-shadow: 0 4px 14px rgba(14,165,233,.3);
+}
+.ts-label { font-size: 11px; color: rgba(255,255,255,.8); font-weight: 600; letter-spacing: .5px; }
+.ts-amount { font-family: var(--f-head); font-size: 24px; font-weight: 700; color: #fff; }
+
+/* Distance chips */
+.dist-chips { display: flex; gap: 8px; margin-top: 14px; }
+.dist-chip {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 10px 12px;
+}
+.dc-val { font-weight: 700; font-size: 15px; color: var(--text); }
+.dc-lbl { font-size: 10.5px; color: var(--text-soft); margin-top: 2px; }
+
+/* ════════════════════════════
+   SETTINGS SECTIONS
+════════════════════════════ */
+.settings-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.settings-grid-2 .col-full { grid-column: 1 / -1; }
+
+/* Logo upload */
+.logo-zone {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.logo-thumb {
+  width: 72px; height: 72px;
+  border-radius: var(--r-sm);
+  border: 2px dashed var(--border);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  background: var(--bg);
+  cursor: pointer;
+  transition: border-color .18s;
+  flex-shrink: 0;
+}
+.logo-thumb:hover { border-color: var(--accent); }
+.logo-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.logo-thumb .lt-ph { font-size: 24px; color: var(--text-soft); }
+.logo-info h3 { font-size: 14px; font-weight: 600; color: var(--text); }
+.logo-info p  { font-size: 12px; color: var(--text-soft); margin-top: 4px; }
+.logo-info .btn { margin-top: 8px; }
+
+/* Data table */
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th {
+  background: var(--bg);
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--text-mid);
+  border-bottom: 1.5px solid var(--border);
+  white-space: nowrap;
+}
+.data-table td {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: middle;
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: #f8fafc; }
+.data-table input {
+  width: 100%;
+  padding: 6px 9px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-xs);
+  font-family: var(--f-body);
+  font-size: 13px;
+  color: var(--text);
+  background: #fff;
+  outline: none;
+  transition: border-color .15s;
+}
+.data-table input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-glow); }
+
+/* Multiplier cards */
+.mult-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+.mult-card {
+  background: var(--bg);
+  border-radius: var(--r-sm);
+  padding: 14px 12px;
+  border: 1.5px solid var(--border);
+  text-align: center;
+  transition: border-color .18s;
+}
+.mult-card:hover { border-color: var(--accent); }
+.mult-lbl { font-size: 11.5px; font-weight: 600; color: var(--text-mid); margin-bottom: 10px; }
+.mult-card input {
+  width: 80px;
+  text-align: center;
+  padding: 7px 8px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-xs);
+  font-family: var(--f-head);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent);
+  outline: none;
+  transition: border-color .15s;
+}
+.mult-card input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-glow); }
+.mult-sublbl { font-size: 10.5px; color: var(--text-soft); margin-top: 6px; }
+
+/* ════════════════════════════
+   TOAST & MISC
+════════════════════════════ */
+.toast {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  background: var(--navy);
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  box-shadow: var(--sh-lg);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateY(30px);
+  opacity: 0;
+  transition: all .3s cubic-bezier(.34,1.56,.64,1);
+  pointer-events: none;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.t-success { border-left: 4px solid var(--green); }
+.toast.t-error   { border-left: 4px solid var(--red); }
+.toast.t-info    { border-left: 4px solid var(--accent); }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.badge-blue   { background: var(--accent-glow); color: var(--accent); }
+.badge-green  { background: var(--green-lt);    color: var(--green); }
+.badge-yellow { background: var(--yellow-lt);   color: #92400e; }
+.badge-red    { background: var(--red-lt);      color: var(--red); }
+
+/* Hamburger */
+.hamburger {
+  display: none;
+  position: fixed;
+  top: 14px; left: 14px;
+  z-index: 200;
+  background: var(--navy);
+  border: none;
+  border-radius: 9px;
+  padding: 9px 11px;
+  cursor: pointer;
+  color: #fff;
+  font-size: 16px;
+  box-shadow: 0 2px 10px rgba(0,0,0,.3);
+}
+.sb-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.45);
+  z-index: 90;
+  backdrop-filter: blur(2px);
+}
+
+/* Section header with accent bar */
+.sec-hdr {
+  font-family: var(--f-head);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-soft);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sec-hdr::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* Info callout */
+.callout {
+  background: var(--accent-glow);
+  border: 1px solid rgba(14,165,233,.2);
+  border-radius: var(--r-sm);
+  padding: 12px 14px;
+  font-size: 12.5px;
+  color: var(--text-mid);
+  line-height: 1.6;
+  margin-top: 14px;
+}
+.callout strong { color: var(--text); }
+
+/* ════════════════════════════
+   RESPONSIVE
+════════════════════════════ */
+@media (max-width: 960px) {
+  .quote-grid { grid-template-columns: 1fr; }
+  .dash-sticky { position: static; }
+  .settings-grid-2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  :root { --sidebar-w: 230px; }
+  .sidebar { transform: translateX(-100%); box-shadow: none; }
+  .sidebar.open { transform: translateX(0); box-shadow: 4px 0 30px rgba(0,0,0,.3); }
+  .sb-overlay.show { display: block; }
+  .hamburger { display: flex; align-items: center; }
+  .main { margin-left: 0; padding: 14px; padding-top: 58px; max-width: 100vw; }
+  .form-row { grid-template-columns: 1fr; }
+  .form-row.cols-3 { grid-template-columns: 1fr 1fr; }
+  .page-hdr { flex-direction: column; }
+  .mult-grid { grid-template-columns: 1fr 1fr 1fr; }
+  .dist-chips { flex-direction: column; }
+}
+@media (max-width: 440px) {
+  .form-row.cols-3 { grid-template-columns: 1fr; }
+  .mult-grid { grid-template-columns: 1fr 1fr; }
+  .time-chips { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<!-- Hamburger -->
+<button class="hamburger" id="hamburger" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+<div class="sb-overlay" id="sbOverlay" onclick="closeSidebar()"></div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-logo-row">
+      <div class="sb-drop-icon">💧</div>
+      <div class="sb-appname">HYDROQUOTE</div>
+    </div>
+    <div class="sb-tagline">Pressure Washing Pro</div>
+  </div>
+
+  <nav class="sb-nav">
+    <div class="sb-section-lbl">Quote</div>
+    <div class="nav-item active" onclick="showView('quote',this)">
+      <span class="nav-icon">📋</span> Quote Builder
+    </div>
+
+    <div class="sb-section-lbl">Admin</div>
+    <div class="nav-item" onclick="showView('settings',this)">
+      <span class="nav-icon">🏢</span> Business
+    </div>
+    <div class="nav-item" onclick="showView('surfaces',this)">
+      <span class="nav-icon">🧱</span> Surface Types
+    </div>
+    <div class="nav-item" onclick="showView('multipliers',this)">
+      <span class="nav-icon">🔢</span> Multipliers
+    </div>
+    <div class="nav-item" onclick="showView('travel',this)">
+      <span class="nav-icon">🚗</span> Travel
+    </div>
+  </nav>
+
+  <div class="sb-footer">HydroQuote v1.0 &nbsp;·&nbsp; All data local</div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+<!-- ══════════════════════════════════════════
+     VIEW: QUOTE BUILDER
+══════════════════════════════════════════ -->
+<div id="view-quote" class="view active">
+  <div class="page-hdr">
+    <div class="page-hdr-left">
+      <h1>Quote Builder</h1>
+      <p>Create a professional quote in real-time</p>
+    </div>
+    <div class="page-hdr-right">
+      <button class="btn btn-ghost" onclick="clearQuote()">🗑 Clear Quote</button>
+      <button class="btn btn-pdf" onclick="generatePDF()">⬇ Generate PDF</button>
+    </div>
+  </div>
+
+  <div class="quote-grid">
+    <!-- LEFT COLUMN -->
+    <div>
+      <!-- Client Info -->
+      <div class="card">
+        <div class="card-hdr">
+          <h2><span class="card-icon">👤</span>Client Information</h2>
+        </div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Client Name *</label>
+              <input type="text" id="q-name" placeholder="John Smith" oninput="updateCalc()">
+            </div>
+            <div class="form-group">
+              <label>Date of Quote</label>
+              <input type="date" id="q-date" oninput="updateCalc()">
+            </div>
+          </div>
+          <div class="form-row cols-1">
+            <div class="form-group">
+              <label>Client Address</label>
+              <input type="text" id="q-addr" placeholder="12 Elm Street, Manchester, M1 1AA" oninput="updateCalc()">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Client Phone</label>
+              <input type="tel" id="q-phone" placeholder="+44 7700 900000" oninput="updateCalc()">
+            </div>
+            <div class="form-group">
+              <label>Client Email</label>
+              <input type="email" id="q-email" placeholder="client@example.com" oninput="updateCalc()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Travel -->
+      <div class="card">
+        <div class="card-hdr">
+          <h2><span class="card-icon">📍</span>Job Location &amp; Travel</h2>
+        </div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label>One-Way Distance (<span class="unit-lbl">km</span>) *</label>
+              <input type="number" id="q-dist" placeholder="0.0" min="0" step="0.1" oninput="updateCalc()">
+            </div>
+            <div class="form-group">
+              <label>Job Notes / Access Info</label>
+              <input type="text" id="q-notes" placeholder="e.g. access via rear lane, gate code 1234" oninput="updateCalc()">
+            </div>
+          </div>
+          <div class="dist-chips" id="dist-chips" style="display:none">
+            <div class="dist-chip">
+              <div class="dc-val" id="dc-rtrip">—</div>
+              <div class="dc-lbl">Round Trip</div>
+            </div>
+            <div class="dist-chip">
+              <div class="dc-val" id="dc-tcost">—</div>
+              <div class="dc-lbl">Travel Cost</div>
+            </div>
+            <div class="dist-chip">
+              <div class="dc-val" id="dc-ttime">—</div>
+              <div class="dc-lbl">Drive Time</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Surface Items -->
+      <div class="card">
+        <div class="card-hdr">
+          <h2><span class="card-icon">🧱</span>Surface Line Items</h2>
+          <button class="btn btn-primary" onclick="addSurfaceItem()">+ Add Surface</button>
+        </div>
+        <div class="card-body" id="surf-items-wrap">
+          <div class="empty-state" id="empty-msg">
+            <div class="ei">🧱</div>
+            <p>No surfaces added yet.<br>Click <span class="ep" onclick="addSurfaceItem()">+ Add Surface</span> to begin building this quote.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: DASHBOARD -->
+    <div class="dash-sticky">
+      <div class="dash-card">
+        <div class="dash-card-hdr">
+          <div class="dash-hdr-icon">📊</div>
+          <div>
+            <h2>Internal Dashboard</h2>
+            <p>Live profit &amp; cost analysis — confidential</p>
+          </div>
+        </div>
+        <div class="dash-body">
+
+          <!-- Time -->
+          <div class="dash-sec-lbl">⏱ Estimated Job Time</div>
+          <div class="time-chips">
+            <div class="time-chip">
+              <div class="tc-val" id="d-hrs">0</div>
+              <div class="tc-lbl">Hours</div>
+            </div>
+            <div class="time-chip">
+              <div class="tc-val" id="d-mins">0</div>
+              <div class="tc-lbl">Mins</div>
+            </div>
+          </div>
+          <p style="font-size:10.5px;color:rgba(255,255,255,.25);margin-bottom:14px;margin-top:4px">Includes all surfaces + travel driving time</p>
+
+          <div class="dash-sep"></div>
+
+          <!-- Revenue -->
+          <div class="dash-sec-lbl">💰 Revenue Breakdown (Ex-VAT)</div>
+          <div class="dash-row"><span class="dash-lbl">Surface Charges</span><span class="dash-val" id="d-surf-rev">£0.00</span></div>
+          <div class="dash-row"><span class="dash-lbl">Travel Fee</span><span class="dash-val" id="d-trav-rev">£0.00</span></div>
+          <div class="dash-row"><span class="dash-lbl">Ex-VAT Revenue</span><span class="dash-val accent total" id="d-tot-rev">£0.00</span></div>
+
+          <div class="dash-sep"></div>
+
+          <!-- Costs (internal only) -->
+          <div class="dash-sec-lbl">📦 Internal Costs (NOT on PDF)</div>
+          <div class="dash-row"><span class="dash-lbl">Materials</span><span class="dash-val" id="d-mat">£0.00</span></div>
+          <div class="dash-row"><span class="dash-lbl">Labour (hourly)</span><span class="dash-val" id="d-lab">£0.00</span></div>
+          <div class="dash-row"><span class="dash-lbl">Travel</span><span class="dash-val" id="d-trav-cost">£0.00</span></div>
+          <div class="dash-row"><span class="dash-lbl">Real Costs Total</span><span class="dash-val total" id="d-tot-cost">£0.00</span></div>
+          <div class="dash-row" style="border-top:1px dashed rgba(248,113,113,.2);margin-top:4px;padding-top:4px">
+            <span class="dash-lbl" id="d-vat-lbl">VAT (20%) → HMRC</span>
+            <span class="dash-val" id="d-vat" style="color:#f87171">£0.00</span>
+          </div>
+          <p style="font-size:10px;color:rgba(255,255,255,.2);margin-top:4px;margin-bottom:0">VAT is a pass-through — collected from client, remitted to HMRC. Lowers your effective margin %.</p>
+
+          <div class="dash-sep"></div>
+
+          <!-- Profit -->
+          <div class="dash-sec-lbl">📈 Profit Analysis</div>
+          <div class="profit-box">
+            <div class="profit-pct c-green" id="d-margin-pct">0%</div>
+            <div class="profit-lbl">Net profit ÷ client total (inc. VAT)</div>
+            <div class="profit-bar"><div class="profit-fill c-green" id="d-pbar" style="width:0%"></div></div>
+            <div class="profit-badge c-green" id="d-pbadge">— Add surfaces to begin</div>
+          </div>
+          <div class="dash-row"><span class="dash-lbl">Net Profit</span><span class="dash-val accent" id="d-net">£0.00</span></div>
+
+          <div class="total-stripe">
+            <div>
+              <div class="ts-label">CLIENT TOTAL (INC. VAT)</div>
+              <div style="font-size:10px;color:rgba(255,255,255,.5);margin-top:2px" id="d-vat-sub">(incl. £0.00 VAT)</div>
+            </div>
+            <div class="ts-amount" id="d-quote-total">£0.00</div>
+          </div>
+
+          <button class="btn btn-success" onclick="generatePDF()">⬇ &nbsp;Generate Client PDF</button>
+
+        </div>
+      </div>
+    </div><!-- end dash-sticky -->
+  </div><!-- end quote-grid -->
+</div><!-- end view-quote -->
+
+
+<!-- ══════════════════════════════════════════
+     VIEW: BUSINESS SETTINGS
+══════════════════════════════════════════ -->
+<div id="view-settings" class="view">
+  <div class="page-hdr">
+    <div class="page-hdr-left">
+      <h1>Business Settings</h1>
+      <p>Your details appear on every client PDF</p>
+    </div>
+    <div class="page-hdr-right">
+      <button class="btn btn-primary" onclick="saveBusinessSettings()">💾 Save Settings</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hdr">
+      <h2><span class="card-icon">🏢</span>Business Details</h2>
+    </div>
+    <div class="card-body">
+      <!-- Logo -->
+      <div class="logo-zone">
+        <div class="logo-thumb" id="logo-thumb" onclick="document.getElementById('logo-file').click()" title="Click to upload logo">
+          <span class="lt-ph">🏢</span>
+        </div>
+        <div class="logo-info">
+          <h3>Business Logo</h3>
+          <p>Shown in the header of every PDF quote</p>
+          <button class="btn btn-outline" onclick="document.getElementById('logo-file').click()">📁 Upload Logo</button>
+          <input type="file" id="logo-file" accept="image/*" style="display:none" onchange="handleLogo(event)">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Business Name *</label>
+          <input type="text" id="biz-name" placeholder="AquaShield Pressure Washing">
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="tel" id="biz-phone" placeholder="+44 7000 000000">
+        </div>
+      </div>
+      <div class="form-row cols-1">
+        <div class="form-group">
+          <label>Business Address</label>
+          <input type="text" id="biz-addr" placeholder="123 High Street, London, EC1A 1BB">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="biz-email" placeholder="info@yourbusiness.com">
+        </div>
+        <div class="form-group">
+          <label>Website (optional)</label>
+          <input type="text" id="biz-web" placeholder="www.yourbusiness.com">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Currency Symbol</label>
+          <select id="biz-currency" onchange="updateCurrencyLabels()">
+            <option value="£">£ — British Pound</option>
+            <option value="€">€ — Euro</option>
+            <option value="$">$ — US Dollar</option>
+            <option value="A$">A$ — Australian Dollar</option>
+            <option value="NZ$">NZ$ — New Zealand Dollar</option>
+            <option value="CA$">CA$ — Canadian Dollar</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Distance Unit</label>
+          <select id="biz-distunit" onchange="updateDistLabels()">
+            <option value="km">Kilometres (km)</option>
+            <option value="mi">Miles (mi)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row cols-1">
+        <div class="form-group">
+          <label>Terms &amp; Conditions (shown on PDF footer)</label>
+          <input type="text" id="biz-terms" placeholder="Payment due within 14 days. Quote valid for 30 days. All prices exclude VAT.">
+        </div>
+      </div>
+
+      <!-- VAT -->
+      <div style="margin-top:6px;padding-top:18px;border-top:1px solid var(--border)">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+          <div>
+            <div style="font-size:14px;font-weight:600;color:var(--text)">VAT / Sales Tax</div>
+            <div style="font-size:12px;color:var(--text-soft);margin-top:2px">Charged to client, treated as an expense that reduces your profit margin</div>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px;font-weight:500;color:var(--text-mid)">
+            <input type="checkbox" id="biz-vat-enabled" checked onchange="updateCalc()" style="width:16px;height:16px;accent-color:var(--accent)">
+            Enable VAT
+          </label>
+        </div>
+        <div class="form-row" style="max-width:320px">
+          <div class="form-group">
+            <label>VAT Rate (%)</label>
+            <div class="input-pfx">
+              <span class="pfx" style="right:10px;left:auto;font-size:12px">%</span>
+              <input type="number" id="biz-vat" value="20" min="0" max="100" step="0.1" style="padding-right:28px" oninput="updateCalc()">
+            </div>
+          </div>
+        </div>
+        <div class="callout">
+          <strong>How VAT is applied:</strong> Your surface prices are treated as <strong>ex-VAT</strong>. VAT is added on top for the client and shown as a separate line on the PDF. In the internal dashboard, VAT is listed as an expense — reducing your net profit and margin percentage.
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- end view-settings -->
+
+
+<!-- ══════════════════════════════════════════
+     VIEW: SURFACE TYPES
+══════════════════════════════════════════ -->
+<div id="view-surfaces" class="view">
+  <div class="page-hdr">
+    <div class="page-hdr-left">
+      <h1>Surface Types</h1>
+      <p>Define pricing and time for each surface type</p>
+    </div>
+    <div class="page-hdr-right">
+      <button class="btn btn-ghost" onclick="addNewSurface()">+ New Surface</button>
+      <button class="btn btn-primary" onclick="saveSurfaces()">💾 Save Surfaces</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hdr">
+      <h2><span class="card-icon">🧱</span>Surface Pricing Database</h2>
+      <span class="badge badge-blue" id="surf-count-badge">8 surfaces</span>
+    </div>
+    <div class="card-body" style="padding:0;overflow-x:auto">
+      <table class="data-table" id="surf-table">
+        <thead>
+          <tr>
+            <th>Surface Name</th>
+            <th>Base Price / m²</th>
+            <th>Time (min/m²)</th>
+            <th>Material Cost / m²</th>
+            <th>Labour Cost / hr</th>
+            <th style="width:50px"></th>
+          </tr>
+        </thead>
+        <tbody id="surf-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div><!-- end view-surfaces -->
+
+
+<!-- ══════════════════════════════════════════
+     VIEW: MULTIPLIERS
+══════════════════════════════════════════ -->
+<div id="view-multipliers" class="view">
+  <div class="page-hdr">
+    <div class="page-hdr-left">
+      <h1>Multiplier Settings</h1>
+      <p>Price and time adjustments based on condition and access</p>
+    </div>
+    <div class="page-hdr-right">
+      <button class="btn btn-primary" onclick="saveMultipliers()">💾 Save Multipliers</button>
+    </div>
+  </div>
+
+  <div class="settings-grid-2">
+    <div class="card">
+      <div class="card-hdr">
+        <h2><span class="card-icon">🧫</span>Dirt Level Multipliers</h2>
+      </div>
+      <div class="card-body">
+        <div class="mult-grid" id="dirt-grid"></div>
+        <div class="callout" style="margin-top:14px">
+          <strong>How it's applied:</strong> Surface price and time are multiplied by this factor based on soil/contamination level.
+          A value of 1.5× means 50% more time and cost than the base rate.
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">
+        <h2><span class="card-icon">📐</span>Accessibility Multipliers</h2>
+      </div>
+      <div class="card-body">
+        <div class="mult-grid" id="access-grid"></div>
+        <div class="callout" style="margin-top:14px">
+          <strong>How it's applied:</strong> Multiplied on top of dirt level for areas that are harder to reach — scaffolding, confined spaces, high walls, etc.
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- end view-multipliers -->
+
+
+<!-- ══════════════════════════════════════════
+     VIEW: TRAVEL SETTINGS
+══════════════════════════════════════════ -->
+<div id="view-travel" class="view">
+  <div class="page-hdr">
+    <div class="page-hdr-left">
+      <h1>Travel Settings</h1>
+      <p>Fuel, mileage, and driving speed configuration</p>
+    </div>
+    <div class="page-hdr-right">
+      <button class="btn btn-primary" onclick="saveTravelSettings()">💾 Save Travel Settings</button>
+    </div>
+  </div>
+
+  <div class="card" style="max-width:500px">
+    <div class="card-hdr">
+      <h2><span class="card-icon">🚗</span>Travel Configuration</h2>
+    </div>
+    <div class="card-body">
+      <div class="form-group" style="margin-bottom:18px">
+        <label>Cost per <span class="unit-lbl">km</span> (fuel + running costs)</label>
+        <div class="input-pfx">
+          <span class="pfx cur-lbl">£</span>
+          <input type="number" id="t-cost" value="0.45" step="0.01" min="0">
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:18px">
+        <label>Average Driving Speed (<span class="unit-lbl">km</span>/h)</label>
+        <input type="number" id="t-speed" value="50" min="1" max="200">
+      </div>
+      <div class="callout">
+        <strong>Distance in quotes is one-way.</strong> The system automatically doubles it for the round trip.<br><br>
+        <strong>Travel cost</strong> = round-trip × cost per <span class="unit-lbl">km</span><br>
+        <strong>Travel time</strong> = round-trip ÷ speed × 60 minutes
+      </div>
+    </div>
+  </div>
+</div><!-- end view-travel -->
+
+</main><!-- end main -->
+
+<!-- Toast notification -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  DEFAULT DATA
+// ══════════════════════════════════════════════════════
+const DEFAULTS = {
+  business: {
+    name: 'AquaShield Pressure Washing',
+    logo: null,
+    addr: '14 Commerce Way, Bristol, BS1 4QB',
+    phone: '+44 7700 900111',
+    email: 'info@aquashield.co.uk',
+    web: 'www.aquashield.co.uk',
+    currency: '£',
+    distUnit: 'km',
+    vat: 20,
+    vatEnabled: true,
+    terms: 'Payment due within 14 days of invoice. Quote valid for 30 days. All prices shown exclude VAT.'
+  },
+  surfaces: [
+    { id:1, name:'Concrete Driveway',   price:3.50, time:3.0, mat:0.50, lab:22 },
+    { id:2, name:'Wooden Decking',      price:5.50, time:5.5, mat:0.90, lab:22 },
+    { id:3, name:'Brick Wall',          price:4.50, time:4.0, mat:0.60, lab:22 },
+    { id:4, name:'Render / Pebbledash', price:6.00, time:6.0, mat:0.95, lab:22 },
+    { id:5, name:'Block Paving',        price:5.50, time:5.0, mat:0.75, lab:22 },
+    { id:6, name:'Roof Tiles',          price:8.00, time:8.0, mat:1.20, lab:25 },
+    { id:7, name:'Tarmac',             price:3.00, time:2.5, mat:0.40, lab:20 },
+    { id:8, name:'Stone Flags',        price:5.00, time:4.5, mat:0.65, lab:22 },
+  ],
+  dirt: [
+    { id:'normal', label:'Normal',       mult:1.0 },
+    { id:'medium', label:'Medium Dirty', mult:1.2 },
+    { id:'heavy',  label:'Really Dirty', mult:1.5 },
+  ],
+  access: [
+    { id:'easy',   label:'Easy Reach',   mult:1.0 },
+    { id:'medium', label:'Medium Reach', mult:1.3 },
+    { id:'hard',   label:'Hard Reach',   mult:1.6 },
+  ],
+  travel: { costPerUnit:0.45, speed:50 }
+};
+
+// ══════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════
+let S = deepClone(DEFAULTS);   // settings
+let items = [];                // quote line items
+let itemId = 0;
+
+function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
+
+// ══════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════
+function init() {
+  const saved = localStorage.getItem('hq_settings');
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      // Merge carefully, preserve structure
+      S = { ...deepClone(DEFAULTS), ...parsed };
+      S.business = { ...deepClone(DEFAULTS.business), ...parsed.business };
+      S.travel   = { ...deepClone(DEFAULTS.travel),   ...parsed.travel   };
+      if (parsed.surfaces && Array.isArray(parsed.surfaces)) S.surfaces = parsed.surfaces;
+      if (parsed.dirt     && Array.isArray(parsed.dirt))     S.dirt     = parsed.dirt;
+      if (parsed.access   && Array.isArray(parsed.access))   S.access   = parsed.access;
+    } catch(e) { S = deepClone(DEFAULTS); }
+  }
+
+  // Set today
+  document.getElementById('q-date').value = todayISO();
+
+  loadBusinessForm();
+  renderSurfTable();
+  renderMultiplierGrids();
+  renderTravelForm();
+  updateDistLabels();
+  updateCurrencyLabels();
+  renderItems();
+  updateCalc();
+}
+
+function saveAll() { localStorage.setItem('hq_settings', JSON.stringify(S)); }
+function todayISO() { return new Date().toISOString().split('T')[0]; }
+
+// ══════════════════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════════════════
+function showView(id, el) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+  closeSidebar();
+}
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sbOverlay').classList.toggle('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sbOverlay').classList.remove('show');
+}
+
+// ══════════════════════════════════════════════════════
+//  BUSINESS SETTINGS
+// ══════════════════════════════════════════════════════
+function loadBusinessForm() {
+  const b = S.business;
+  setVal('biz-name',     b.name);
+  setVal('biz-phone',    b.phone);
+  setVal('biz-addr',     b.addr);
+  setVal('biz-email',    b.email);
+  setVal('biz-web',      b.web);
+  setVal('biz-currency', b.currency);
+  setVal('biz-distunit', b.distUnit);
+  setVal('biz-terms',    b.terms);
+  setVal('biz-vat',      b.vat ?? 20);
+  const vatToggle = document.getElementById('biz-vat-enabled');
+  if (vatToggle) vatToggle.checked = b.vatEnabled !== false;
+  if (b.logo) renderLogoThumb(b.logo);
+}
+
+function saveBusinessSettings() {
+  S.business.name     = getVal('biz-name');
+  S.business.phone    = getVal('biz-phone');
+  S.business.addr     = getVal('biz-addr');
+  S.business.email    = getVal('biz-email');
+  S.business.web      = getVal('biz-web');
+  S.business.currency = getVal('biz-currency');
+  S.business.distUnit = getVal('biz-distunit');
+  S.business.terms    = getVal('biz-terms');
+  S.business.vat      = parseFloat(getVal('biz-vat')) || 0;
+  S.business.vatEnabled = document.getElementById('biz-vat-enabled')?.checked ?? true;
+  saveAll();
+  updateDistLabels();
+  updateCurrencyLabels();
+  updateCalc();
+  toast('✓ Business settings saved', 'success');
+}
+
+function handleLogo(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) { toast('Logo must be under 2MB', 'error'); return; }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    S.business.logo = ev.target.result;
+    renderLogoThumb(ev.target.result);
+    saveAll();
+    toast('Logo uploaded', 'success');
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderLogoThumb(src) {
+  document.getElementById('logo-thumb').innerHTML = `<img src="${src}" alt="Logo">`;
+}
+
+function updateCurrencyLabels() {
+  const sym = document.getElementById('biz-currency')?.value || S.business.currency;
+  document.getElementById('t-cost').parentElement.querySelector('.pfx').textContent = sym;
+  updateCalc();
+}
+
+function updateDistLabels() {
+  const unit = document.getElementById('biz-distunit')?.value || S.business.distUnit;
+  document.querySelectorAll('.unit-lbl').forEach(el => el.textContent = unit);
+}
+
+// ══════════════════════════════════════════════════════
+//  SURFACE TYPES TABLE
+// ══════════════════════════════════════════════════════
+function renderSurfTable() {
+  const sym = S.business.currency;
+  const tbody = document.getElementById('surf-tbody');
+  tbody.innerHTML = '';
+  S.surfaces.forEach((s, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="text"   value="${esc(s.name)}" data-i="${i}" data-f="name"  onchange="setSurfField(this)"></td>
+      <td><input type="number" value="${s.price}"  step="0.01" min="0" data-i="${i}" data-f="price" onchange="setSurfField(this)"></td>
+      <td><input type="number" value="${s.time}"   step="0.1"  min="0" data-i="${i}" data-f="time"  onchange="setSurfField(this)"></td>
+      <td><input type="number" value="${s.mat}"    step="0.01" min="0" data-i="${i}" data-f="mat"   onchange="setSurfField(this)"></td>
+      <td><input type="number" value="${s.lab}"    step="0.01" min="0" data-i="${i}" data-f="lab"   onchange="setSurfField(this)"></td>
+      <td><button class="btn btn-danger" onclick="deleteSurf(${i})" style="padding:4px 9px;font-size:11px" title="Delete">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  const badge = document.getElementById('surf-count-badge');
+  if (badge) badge.textContent = S.surfaces.length + ' surface' + (S.surfaces.length!==1?'s':'');
+}
+
+function setSurfField(inp) {
+  const i = +inp.dataset.i, f = inp.dataset.f;
+  S.surfaces[i][f] = f === 'name' ? inp.value : parseFloat(inp.value) || 0;
+}
+
+function addNewSurface() {
+  const maxId = S.surfaces.reduce((m, s) => Math.max(m, s.id||0), 0);
+  S.surfaces.push({ id: maxId+1, name:'New Surface', price:4.00, time:4.0, mat:0.60, lab:1.50 });
+  renderSurfTable();
+  toast('New surface row added', 'info');
+}
+
+function deleteSurf(i) {
+  if (S.surfaces.length <= 1) { toast('Must keep at least one surface', 'error'); return; }
+  S.surfaces.splice(i, 1);
+  renderSurfTable();
+}
+
+function saveSurfaces() {
+  saveAll();
+  // Refresh dropdowns in quote
+  refreshItemDropdowns();
+  updateCalc();
+  toast('✓ Surfaces saved', 'success');
+}
+
+function refreshItemDropdowns() {
+  document.querySelectorAll('.surf-select').forEach(sel => {
+    const cur = sel.value;
+    sel.innerHTML = surfOptions(parseInt(cur));
+  });
+}
+
+function surfOptions(selectedId) {
+  return S.surfaces.map(s =>
+    `<option value="${s.id}" ${s.id===selectedId?'selected':''}>${esc(s.name)}</option>`
+  ).join('');
+}
+
+// ══════════════════════════════════════════════════════
+//  MULTIPLIERS
+// ══════════════════════════════════════════════════════
+function renderMultiplierGrids() {
+  const dg = document.getElementById('dirt-grid');
+  const ag = document.getElementById('access-grid');
+  if (!dg || !ag) return;
+
+  dg.innerHTML = S.dirt.map((d,i) => `
+    <div class="mult-card">
+      <div class="mult-lbl">${esc(d.label)}</div>
+      <input type="number" value="${d.mult}" step="0.05" min="0.1" max="5"
+        data-type="dirt" data-i="${i}" oninput="setMult(this)">
+      <div class="mult-sublbl" id="dm-${i}">${d.mult}× multiplier</div>
+    </div>`).join('');
+
+  ag.innerHTML = S.access.map((a,i) => `
+    <div class="mult-card">
+      <div class="mult-lbl">${esc(a.label)}</div>
+      <input type="number" value="${a.mult}" step="0.05" min="0.1" max="5"
+        data-type="access" data-i="${i}" oninput="setMult(this)">
+      <div class="mult-sublbl" id="am-${i}">${a.mult}× multiplier</div>
+    </div>`).join('');
+}
+
+function setMult(inp) {
+  const i = +inp.dataset.i, t = inp.dataset.type, v = parseFloat(inp.value)||1;
+  if (t==='dirt')   { S.dirt[i].mult   = v; const el=document.getElementById(`dm-${i}`); if(el) el.textContent=v+'× multiplier'; }
+  if (t==='access') { S.access[i].mult = v; const el=document.getElementById(`am-${i}`); if(el) el.textContent=v+'× multiplier'; }
+}
+
+function saveMultipliers() {
+  saveAll();
+  renderItems();
+  updateCalc();
+  toast('✓ Multipliers saved', 'success');
+}
+
+// ══════════════════════════════════════════════════════
+//  TRAVEL
+// ══════════════════════════════════════════════════════
+function renderTravelForm() {
+  setVal('t-cost',  S.travel.costPerUnit);
+  setVal('t-speed', S.travel.speed);
+}
+
+function saveTravelSettings() {
+  S.travel.costPerUnit = parseFloat(getVal('t-cost'))  || 0;
+  S.travel.speed       = parseFloat(getVal('t-speed')) || 50;
+  saveAll();
+  updateCalc();
+  toast('✓ Travel settings saved', 'success');
+}
+
+// ══════════════════════════════════════════════════════
+//  SURFACE ITEMS
+// ══════════════════════════════════════════════════════
+function addSurfaceItem() {
+  if (!S.surfaces.length) { toast('Add surface types first in Settings > Surface Types', 'error'); return; }
+  items.push({ id: ++itemId, surfId: S.surfaces[0].id, area: 0, dirt:'normal', access:'easy' });
+  renderItems();
+  updateCalc();
+}
+
+function removeItem(id) {
+  items = items.filter(i => i.id !== id);
+  renderItems();
+  updateCalc();
+}
+
+function setItemField(id, field, val) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  item[field] = val;
+  renderItems();
+  updateCalc();
+}
+
+function renderItems() {
+  const wrap = document.getElementById('surf-items-wrap');
+  const sym  = S.business.currency;
+
+  if (!items.length) {
+    wrap.innerHTML = `
+      <div class="empty-state" id="empty-msg">
+        <div class="ei">🧱</div>
+        <p>No surfaces added yet.<br>Click <span class="ep" onclick="addSurfaceItem()">+ Add Surface</span> to begin building this quote.</p>
+      </div>`;
+    return;
+  }
+
+  wrap.innerHTML = items.map((item, idx) => {
+    const surf  = S.surfaces.find(s => s.id === item.surfId) || S.surfaces[0];
+    const dirtO = S.dirt.find(d => d.id === item.dirt)   || S.dirt[0];
+    const accO  = S.access.find(a => a.id === item.access) || S.access[0];
+    const dm = dirtO?.mult || 1, am = accO?.mult || 1;
+    const area = item.area || 0;
+    const linePrice  = surf ? area * surf.price * dm * am : 0;
+    const lineMins   = surf ? area * surf.time  * dm * am : 0;
+    const lineMat    = surf ? area * surf.mat  : 0;
+    const lineLab    = surf ? (area * surf.time * dm * am / 60) * surf.lab : 0;
+    const lineCost   = lineMat + lineLab;
+
+    const dirtOpts = S.dirt.map(d =>
+      `<option value="${d.id}" ${d.id===item.dirt?'selected':''}>${esc(d.label)} (${d.mult}×)</option>`
+    ).join('');
+    const accessOpts = S.access.map(a =>
+      `<option value="${a.id}" ${a.id===item.access?'selected':''}>${esc(a.label)} (${a.mult}×)</option>`
+    ).join('');
+
+    return `
+      <div class="surf-item">
+        <div class="surf-item-hdr">
+          <span class="surf-num">Surface #${idx+1}</span>
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="surf-price">${sym}${linePrice.toFixed(2)}</span>
+            <button class="btn btn-danger" onclick="removeItem(${item.id})" style="padding:4px 9px;font-size:12px" title="Remove">✕</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Surface Type</label>
+            <select class="surf-select" onchange="setItemField(${item.id},'surfId',parseInt(this.value))">
+              ${surfOptions(item.surfId)}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Total Area (m²)</label>
+            <input type="number" value="${area||''}" placeholder="0" min="0" step="0.5"
+              oninput="setItemField(${item.id},'area',parseFloat(this.value)||0)">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Dirt Level</label>
+            <select onchange="setItemField(${item.id},'dirt',this.value)">${dirtOpts}</select>
+          </div>
+          <div class="form-group">
+            <label>Accessibility</label>
+            <select onchange="setItemField(${item.id},'access',this.value)">${accessOpts}</select>
+          </div>
+        </div>
+        <div class="surf-footer">
+          <span class="sf-time">⏱ ${fmtTime(lineMins)}</span>
+          <span class="sf-cost">Internal: ${sym}${lineMat.toFixed(2)} mat · ${sym}${lineLab.toFixed(2)} labour (${sym}${(surf?.lab||0).toFixed(2)}/hr)</span>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════
+//  CALCULATIONS
+// ══════════════════════════════════════════════════════
+function calcAll() {
+  const sym  = S.business.currency;
+  const unit = S.business.distUnit;
+  const dist = parseFloat(document.getElementById('q-dist')?.value) || 0;
+  const rt   = dist * 2;
+  const tCost = rt * S.travel.costPerUnit;
+  const tMins = S.travel.speed > 0 ? (rt / S.travel.speed) * 60 : 0;
+
+  // VAT
+  const vatEnabled = document.getElementById('biz-vat-enabled')?.checked ?? S.business.vatEnabled;
+  const vatRate    = vatEnabled ? ((parseFloat(document.getElementById('biz-vat')?.value) ?? S.business.vat) / 100) : 0;
+
+  let surfRev=0, matCost=0, labCost=0, workMins=0;
+
+  items.forEach(item => {
+    const surf = S.surfaces.find(s => s.id === item.surfId);
+    if (!surf || !item.area) return;
+    const dm = (S.dirt.find(d => d.id===item.dirt)?.mult  ) || 1;
+    const am = (S.access.find(a => a.id===item.access)?.mult) || 1;
+    const area = item.area;
+    surfRev  += area * surf.price * dm * am;
+    matCost  += area * surf.mat;
+    labCost  += (area * surf.time * dm * am / 60) * surf.lab;
+    workMins += area * surf.time  * dm * am;
+  });
+
+  const exVatRev   = surfRev + tCost;          // ex-VAT revenue (what business earns)
+  const vatAmount  = exVatRev * vatRate;         // collected from client → remitted to HMRC
+  const clientTotal = exVatRev + vatAmount;      // total the client pays (inc. VAT)
+
+  const trueCosts  = matCost + labCost + tCost;  // real business expenses (VAT is pass-through)
+  const netProfit  = exVatRev - trueCosts;        // profit from ex-VAT revenue after real costs
+
+  // Dividing by clientTotal (inc. VAT) naturally lowers the margin % vs. dividing by exVatRev,
+  // since the client is paying more total but the business keeps the same ex-VAT amount.
+  const margin     = clientTotal > 0 ? (netProfit / clientTotal) * 100 : 0;
+  const totalMins  = workMins + tMins;
+
+  return { sym, unit, dist, rt, tCost, tMins, surfRev, matCost, labCost, workMins,
+           exVatRev, vatAmount, vatRate, vatEnabled, clientTotal,
+           trueCosts, netProfit, margin, totalMins };
+}
+
+function updateCalc() {
+  const r = calcAll();
+  const sym = S.business.currency;
+
+  // Distance chips
+  const dc = document.getElementById('dist-chips');
+  if (r.dist > 0) {
+    dc.style.display = 'flex';
+    document.getElementById('dc-rtrip').textContent = r.rt.toFixed(1) + ' ' + r.unit;
+    document.getElementById('dc-tcost').textContent = sym + r.tCost.toFixed(2);
+    document.getElementById('dc-ttime').textContent = fmtTime(r.tMins);
+  } else {
+    dc.style.display = 'none';
+  }
+
+  // Dashboard time
+  const h = Math.floor(r.totalMins / 60);
+  const m = Math.round(r.totalMins % 60);
+  document.getElementById('d-hrs').textContent  = h;
+  document.getElementById('d-mins').textContent = m;
+
+  // Revenue
+  setText('d-surf-rev',  sym + r.surfRev.toFixed(2));
+  setText('d-trav-rev',  sym + r.tCost.toFixed(2));
+  setText('d-tot-rev',   sym + r.exVatRev.toFixed(2));
+
+  // Costs
+  setText('d-mat',       sym + r.matCost.toFixed(2));
+  setText('d-lab',       sym + r.labCost.toFixed(2));
+  setText('d-trav-cost', sym + r.tCost.toFixed(2));
+
+  // VAT row - informational (pass-through, not included in trueCosts)
+  const vatLbl = document.getElementById('d-vat-lbl');
+  const vatEl  = document.getElementById('d-vat');
+  if (vatLbl) vatLbl.textContent = r.vatEnabled ? `VAT (${Math.round(r.vatRate*100)}%) → HMRC` : 'VAT (disabled)';
+  if (vatEl)  { vatEl.textContent = sym + r.vatAmount.toFixed(2); vatEl.style.color = r.vatEnabled ? '#f87171' : 'rgba(255,255,255,.3)'; }
+
+  setText('d-tot-cost',  sym + r.trueCosts.toFixed(2));
+  setText('d-net',       sym + r.netProfit.toFixed(2));
+  setText('d-quote-total', sym + r.clientTotal.toFixed(2));
+
+  // VAT sub-line on total stripe
+  const vatSub = document.getElementById('d-vat-sub');
+  if (vatSub) vatSub.textContent = r.vatEnabled ? `(incl. ${sym}${r.vatAmount.toFixed(2)} VAT)` : '(no VAT applied)';
+
+  // Profit margin
+  const pct    = Math.round(r.margin);
+  const hasDat = r.clientTotal > 0;
+  const color  = !hasDat ? 'c-green' : pct >= 40 ? 'c-green' : pct >= 25 ? 'c-yellow' : 'c-red';
+  const labels = {
+    'c-green':  '🟢 Healthy Margin (40%+)',
+    'c-yellow': '🟡 Acceptable Margin',
+    'c-red':    '🔴 Low Margin — Review Pricing'
+  };
+
+  const pctEl  = document.getElementById('d-margin-pct');
+  pctEl.textContent = hasDat ? pct + '%' : '—';
+  pctEl.className   = 'profit-pct ' + color;
+
+  const pbar = document.getElementById('d-pbar');
+  pbar.style.width  = Math.min(100, Math.max(0, pct)) + '%';
+  pbar.className    = 'profit-fill ' + color;
+
+  const pbadge = document.getElementById('d-pbadge');
+  pbadge.textContent = hasDat ? labels[color] : '— Add surfaces to begin';
+  pbadge.className   = 'profit-badge ' + color;
+}
+
+// ══════════════════════════════════════════════════════
+//  PDF GENERATION
+// ══════════════════════════════════════════════════════
+function generatePDF() {
+  if (!items.length) { toast('Add at least one surface before generating PDF', 'error'); return; }
+
+  const r    = calcAll();
+  const biz  = S.business;
+  const sym  = biz.currency;
+  const name = getVal('q-name') || 'Client';
+  const addr = getVal('q-addr');
+  const ph   = getVal('q-phone');
+  const em   = getVal('q-email');
+  const dt   = getVal('q-date') || todayISO();
+  const notes= getVal('q-notes');
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+  const W = 210, PL = 14, PR = 14;
+
+  // ── HEADER BACKGROUND ──
+  doc.setFillColor(13, 31, 60);
+  doc.rect(0, 0, W, 48, 'F');
+
+  // Blue accent bar at top
+  doc.setFillColor(14, 165, 233);
+  doc.rect(0, 0, W, 3, 'F');
+
+  // Logo
+  let textStart = PL;
+  if (biz.logo) {
+    try {
+      doc.addImage(biz.logo, 'JPEG', PL, 8, 30, 30);
+      textStart = PL + 34;
+    } catch(e) {}
+  }
+
+  // Business name
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(18);
+  doc.setTextColor(255, 255, 255);
+  doc.text(biz.name || 'Your Business', textStart, 20);
+
+  // Business contact details
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(160, 195, 225);
+  const bizLine1 = [biz.addr, biz.phone].filter(Boolean).join('   |   ');
+  const bizLine2 = [biz.email, biz.web].filter(Boolean).join('   |   ');
+  if (bizLine1) doc.text(bizLine1, textStart, 28);
+  if (bizLine2) doc.text(bizLine2, textStart, 34);
+
+  // QUOTE label
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(30);
+  doc.setTextColor(14, 165, 233);
+  doc.text('QUOTE', W - PR, 24, { align: 'right' });
+
+  const qNum = 'Q-' + String(Date.now()).slice(-6);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(140, 175, 210);
+  doc.text('Ref: ' + qNum,            W - PR, 32, { align: 'right' });
+  doc.text('Date: ' + fmtDate(dt),    W - PR, 38, { align: 'right' });
+  doc.text('Valid: 30 days',           W - PR, 44, { align: 'right' });
+
+  // ── BILLED TO + JOB DETAILS ──
+  let y = 56;
+
+  // Billed To box
+  doc.setFillColor(245, 248, 252);
+  doc.roundedRect(PL, y, 88, 38, 3, 3, 'F');
+  doc.setLineWidth(0.3);
+  doc.setDrawColor(220, 228, 240);
+  doc.roundedRect(PL, y, 88, 38, 3, 3, 'S');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(100, 130, 170);
+  doc.text('BILLED TO', PL + 5, y + 8);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(15, 23, 42);
+  doc.text(name, PL + 5, y + 16);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(70, 90, 110);
+  let by = y + 23;
+  if (addr) { doc.text(addr, PL + 5, by); by += 6; }
+  if (ph)   { doc.text(ph,   PL + 5, by); by += 6; }
+  if (em)   { doc.text(em,   PL + 5, by); }
+
+  // Job Details box
+  const jx = PL + 96;
+  doc.setFillColor(245, 248, 252);
+  doc.roundedRect(jx, y, W - jx - PR, 38, 3, 3, 'F');
+  doc.setDrawColor(220, 228, 240);
+  doc.roundedRect(jx, y, W - jx - PR, 38, 3, 3, 'S');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(100, 130, 170);
+  doc.text('JOB SUMMARY', jx + 5, y + 8);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(70, 90, 110);
+  doc.text('Surfaces: ' + items.length + ' area(s)', jx + 5, y + 16);
+  if (notes) {
+    const wrapped = doc.splitTextToSize('Notes: ' + notes, W - jx - PR - 10);
+    doc.text(wrapped[0], jx + 5, y + 23);
+    if (wrapped[1]) doc.text(wrapped[1], jx + 5, y + 29);
+  }
+  doc.text('Est. job time: ' + fmtTime(r.workMins), jx + 5, notes ? y+35 : y+23);
+
+  // ── SERVICES TABLE ──
+  y += 46;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(13, 31, 60);
+  doc.text('SERVICES QUOTED', PL, y);
+  y += 3;
+
+  const rows = items.map(item => {
+    const surf  = S.surfaces.find(s => s.id === item.surfId);
+    const dirtO = S.dirt.find(d => d.id === item.dirt);
+    const accO  = S.access.find(a => a.id === item.access);
+    const dm = dirtO?.mult || 1, am = accO?.mult || 1;
+    const area  = item.area || 0;
+    const price = surf ? area * surf.price * dm * am : 0;
+    const desc  = [
+      dirtO?.label !== 'Normal' ? dirtO?.label : null,
+      accO?.label  !== 'Easy Reach' ? accO?.label : null
+    ].filter(Boolean).join(', ') || 'Standard clean';
+
+    return [
+      surf?.name || 'Surface',
+      desc,
+      area > 0 ? area.toFixed(1) + ' m²' : '—',
+      sym + price.toFixed(2)
+    ];
+  });
+
+  if (r.tCost > 0) {
+    rows.push([
+      'Travel',
+      'Round trip: ' + r.rt.toFixed(1) + ' ' + r.unit,
+      '—',
+      sym + r.tCost.toFixed(2)
+    ]);
+  }
+
+  doc.autoTable({
+    startY: y,
+    head: [['Service', 'Description', 'Area', 'Price']],
+    body: rows,
+    theme: 'grid',
+    headStyles: {
+      fillColor: [13, 31, 60],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 8.5,
+      cellPadding: 5,
+    },
+    bodyStyles: {
+      fontSize: 8.5,
+      textColor: [30, 45, 70],
+      cellPadding: 4.5,
+    },
+    alternateRowStyles: { fillColor: [247, 250, 253] },
+    columnStyles: {
+      0: { fontStyle: 'bold', cellWidth: 52 },
+      1: { cellWidth: 'auto' },
+      2: { halign: 'center', cellWidth: 22 },
+      3: { halign: 'right',  cellWidth: 28, fontStyle: 'bold' },
+    },
+    margin: { left: PL, right: PR },
+    didDrawPage: (data) => {
+      // Repeat header on new pages if needed
+    }
+  });
+
+  // ── TOTALS BLOCK ──
+  let ty = doc.lastAutoTable.finalY + 6;
+
+  // Check space; add page if needed
+  if (ty > 230) { doc.addPage(); ty = 20; }
+
+  const bx = W - PR - 78, bw = 78;
+
+  // Subtotal rows height: surface + travel + vat
+  const subRows = [r.tCost > 0, r.vatEnabled && r.vatAmount > 0].filter(Boolean).length;
+  const subH = 14 + subRows * 8;
+
+  doc.setFillColor(247, 250, 253);
+  doc.roundedRect(bx, ty, bw, subH, 3, 3, 'F');
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(80, 100, 130);
+  let sy = ty + 9;
+  doc.text('Surface charges:', bx + 4, sy);
+  doc.text(sym + r.surfRev.toFixed(2), bx + bw - 4, sy, { align: 'right' });
+  sy += 8;
+  if (r.tCost > 0) {
+    doc.text('Travel fee:', bx + 4, sy);
+    doc.text(sym + r.tCost.toFixed(2), bx + bw - 4, sy, { align: 'right' });
+    sy += 8;
+  }
+  if (r.vatEnabled && r.vatAmount > 0) {
+    doc.setFont('helvetica', 'italic');
+    doc.setTextColor(100, 110, 130);
+    doc.text(`VAT (${Math.round(r.vatRate * 100)}%):`, bx + 4, sy);
+    doc.text(sym + r.vatAmount.toFixed(2), bx + bw - 4, sy, { align: 'right' });
+    doc.setFont('helvetica', 'normal');
+  }
+
+  // TOTAL box
+  const tbY = ty + subH + 4;
+  doc.setFillColor(13, 31, 60);
+  doc.roundedRect(bx, tbY, bw, 16, 3, 3, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(255, 255, 255);
+  doc.text('TOTAL (inc. VAT):', bx + 5, tbY + 10);
+  doc.text(sym + r.clientTotal.toFixed(2), bx + bw - 5, tbY + 10, { align: 'right' });
+
+  // ── EST. COMPLETION TIME chip ──
+  const tx = PL, tw = 90;
+  doc.setFillColor(236, 248, 255);
+  doc.roundedRect(tx, ty, tw, 16, 3, 3, 'F');
+  doc.setDrawColor(14, 165, 233);
+  doc.setLineWidth(0.4);
+  doc.roundedRect(tx, ty, tw, 16, 3, 3, 'S');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(14, 100, 180);
+  doc.text('ESTIMATED JOB DURATION', tx + 4, ty + 7);
+  doc.setFontSize(10);
+  doc.setTextColor(13, 31, 60);
+  doc.text(fmtTime(r.workMins), tx + 4, ty + 13.5);
+
+  // ── FOOTER ──
+  const pageH = 297;
+  doc.setFillColor(13, 31, 60);
+  doc.rect(0, pageH - 18, W, 18, 'F');
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.5);
+  doc.setTextColor(130, 165, 200);
+  if (biz.terms) doc.text(biz.terms, W/2, pageH - 11, { align: 'center', maxWidth: W - 28 });
+  doc.setTextColor(100, 135, 170);
+  doc.text('Thank you for choosing ' + (biz.name || 'us') + '  ·  ' + qNum, W/2, pageH - 5, { align: 'center' });
+
+  // Save file
+  const fname = `Quote_${name.replace(/\W+/g,'_')}_${dt}.pdf`;
+  doc.save(fname);
+  toast('✓ PDF saved: ' + fname, 'success');
+}
+
+// ══════════════════════════════════════════════════════
+//  CLEAR QUOTE
+// ══════════════════════════════════════════════════════
+function clearQuote() {
+  if (items.length && !confirm('Clear this quote and start fresh?')) return;
+  items = [];
+  ['q-name','q-addr','q-phone','q-email','q-dist','q-notes'].forEach(id => setVal(id,''));
+  setVal('q-date', todayISO());
+  renderItems();
+  updateCalc();
+  toast('Quote cleared', 'info');
+}
+
+// ══════════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════════
+function fmtTime(mins) {
+  if (!mins || mins <= 0) return '< 1 min';
+  const h = Math.floor(mins / 60), m = Math.round(mins % 60);
+  if (h === 0) return `${m} min${m!==1?'s':''}`;
+  if (m === 0) return `${h} hr${h!==1?'s':''}`;
+  return `${h}h ${m}m`;
+}
+
+function fmtDate(iso) {
+  if (!iso) return '';
+  try { return new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' }); }
+  catch(e) { return iso; }
+}
+
+function esc(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function getVal(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+function setVal(id, v) { const el = document.getElementById(id); if (el) el.value = v; }
+function setText(id, t) { const el = document.getElementById(id); if (el) el.textContent = t; }
+
+function toast(msg, type='info') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast t-${type} show`;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ══════════════════════════════════════════════════════
+//  BOOT
+// ══════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
